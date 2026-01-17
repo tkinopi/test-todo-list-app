@@ -206,3 +206,78 @@ Proto を再生成：
 ```bash
 make proto-clean && make proto-gen
 ```
+
+## Render へのデプロイ
+
+### 前提条件
+
+デプロイ前に Proto 生成ファイルをコミットしておく必要があります：
+
+```bash
+# .gitignore から gen/ を一時的に除外するか、生成ファイルを含めてコミット
+make proto-gen
+cd api && go mod tidy && cd ..
+git add -f api/gen/ web/gen/
+git commit -m "Add generated proto files for deployment"
+git push
+```
+
+### 方法1: Blueprint（推奨）
+
+1. GitHub リポジトリを Render に接続
+2. Render Dashboard → **New** → **Blueprint**
+3. リポジトリを選択
+4. `render.yaml` が自動検出され、以下が作成されます：
+   - PostgreSQL データベース (`todo-db`)
+   - Go API Private Service (`todo-api`)
+   - Next.js Web Service (`todo-web`)
+
+### 方法2: 手動セットアップ
+
+#### 1. PostgreSQL の作成
+
+1. **New** → **PostgreSQL**
+2. 設定:
+   - Name: `todo-db`
+   - Database: `app`
+   - User: `app`
+3. 作成後、**Internal Database URL** をメモ
+
+#### 2. Go API のデプロイ
+
+1. **New** → **Private Service**
+2. 設定:
+   - Name: `todo-api`
+   - Runtime: Docker
+   - Dockerfile Path: `./api/Dockerfile`
+   - Docker Context: `./api`
+3. 環境変数:
+   - `API_HTTP_PORT`: `8080`
+   - `API_GRPC_PORT`: `50051`
+   - `DATABASE_URL`: (PostgreSQL の Internal URL)
+
+#### 3. Next.js のデプロイ
+
+1. **New** → **Web Service**
+2. 設定:
+   - Name: `todo-web`
+   - Runtime: Docker
+   - Dockerfile Path: `./web/Dockerfile`
+   - Docker Context: `.` (ルート)
+3. 環境変数:
+   - `GRPC_API_ADDR`: `todo-api:50051` (Private Service のホスト名)
+
+### DB マイグレーション
+
+Render Shell または One-off Job で実行：
+
+```bash
+# Render Dashboard → todo-api → Shell
+# または psql で直接実行
+```
+
+### 注意事項
+
+- **Free Tier の制限**: 15分間アクセスがないとスリープします
+- **gRPC 通信**: Private Service 間は内部ネットワークで通信
+- **生成ファイル**: デプロイ時は `api/gen/` と `web/gen/` が必要
