@@ -1,0 +1,22 @@
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: example.com/training/api/gen
+plugins:
+  # Go
+  - remote: buf.build/protocolbuffers/go
+    out: api/gen
+    opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: api/gen
+    opt: paths=source_relative
+
+  # TypeScript (connect-es v1)
+  - remote: buf.build/bufbuild/es:v1.10.0
+    out: web/gen
+    opt: target=ts
+  - remote: buf.build/connectrpc/es:v1.6.1
+    out: web/gen
+    opt: target=ts

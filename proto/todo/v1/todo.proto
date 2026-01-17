@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package todo.v1;
+
+message Todo {
+  int64 id = 1;
+  string tenant_id = 2;
+  string title = 3;
+  bool done = 4;
+  string created_at = 5; // 簡略化（RFC3339 string）
+  string updated_at = 6;
+}
+
+message ListTodosRequest {}
+message ListTodosResponse { repeated Todo todos = 1; }
+
+message CreateTodoRequest { string title = 1; }
+message CreateTodoResponse { Todo todo = 1; }
+
+message UpdateTodoRequest {
+  int64 id = 1;
+  optional string title = 2;
+  optional bool done = 3;
+}
+message UpdateTodoResponse { Todo todo = 1; }
+
+message DeleteTodoRequest { int64 id = 1; }
+message DeleteTodoResponse {}
+
+service TodoService {
+  rpc ListTodos(ListTodosRequest) returns (ListTodosResponse);
+  rpc CreateTodo(CreateTodoRequest) returns (CreateTodoResponse);
+  rpc UpdateTodo(UpdateTodoRequest) returns (UpdateTodoResponse);
+  rpc DeleteTodo(DeleteTodoRequest) returns (DeleteTodoResponse);
+}

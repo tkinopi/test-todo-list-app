@@ -1,0 +1,40 @@
+databases:
+  - name: todo-db
+    databaseName: app
+    user: app
+    plan: free
+    region: oregon
+
+services:
+  # Go gRPC API (Private Service - internal only)
+  - type: pserv
+    name: todo-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    region: oregon
+    plan: free
+    envVars:
+      - key: API_HTTP_PORT
+        value: 8080
+      - key: API_GRPC_PORT
+        value: 50051
+      - key: DATABASE_URL
+        fromDatabase:
+          name: todo-db
+          property: connectionString
+
+  # Next.js Web (Public)
+  - type: web
+    name: todo-web
+    runtime: docker
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: .
+    region: oregon
+    plan: free
+    envVars:
+      - key: GRPC_API_ADDR
+        fromService:
+          name: todo-api
+          type: pserv
+          property: hostport
