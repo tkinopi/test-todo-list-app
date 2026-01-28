@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: todo-app
+
+resources:
+  - ../../base
+
+# Replace with actual ECR repository URLs
+# After terraform apply, update these with the actual URLs from output
+images:
+  - name: todo-api:latest
+    newName: ${AWS_ACCOUNT_ID}.dkr.ecr.ap-northeast-1.amazonaws.com/todo-app-dev-api
+    newTag: latest
+  - name: todo-web:latest
+    newName: ${AWS_ACCOUNT_ID}.dkr.ecr.ap-northeast-1.amazonaws.com/todo-app-dev-web
+    newTag: latest
+
+# Environment-specific patches
+patches:
+  # Reduce replicas for dev environment
+  - target:
+      kind: Deployment
+      name: todo-api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target:
+      kind: Deployment
+      name: todo-web
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+
+commonLabels:
+  environment: dev
